@@ -181,7 +181,7 @@ export default function InformesManager({ initialCredentials, initialPayments }:
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <input type="hidden" name="company" value="F&D Ingenieros" />
+                <input type="hidden" name="company" value="F&D Ingeniería" />
                 <div>
                   <label className="block text-xs font-bold text-brand-dark mb-1">Email Profesional (Opcional)</label>
                   <input type="email" name="email" className="w-full border border-brand-grey/30 rounded px-3 py-2 text-sm" defaultValue="contacto@fydingenieria.cl" />

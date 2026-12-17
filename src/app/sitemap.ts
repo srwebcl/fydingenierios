@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://fydingenieria.cl';
+  const baseUrl = 'https://www.fydingenieria.cl';
 
   // Base routes
   const routes = [

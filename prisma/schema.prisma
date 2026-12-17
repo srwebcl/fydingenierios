@@ -136,6 +136,7 @@ model CourseSession {
   seatsTotal  Int
   seatsTaken  Int           @default(0)
   status      SessionStatus @default(ABIERTA)
+  price       Int? // Precio en CLP para esta sesión; si es null se usa Course.price
   credentials Credential[] // diplomas emitidos a los participantes de esta sesión
   enrollments Enrollment[] // inscripciones recibidas para esta sesión
   createdAt   DateTime      @default(now())
@@ -180,10 +181,24 @@ model Enrollment {
   status     EnrollmentStatus @default(INSCRITO)
   notes      String? // observaciones
 
+  // --- Pago online (Mercado Pago Checkout Pro, API de Orders) ---
+  paymentStatus  EnrollmentPaymentStatus @default(PENDIENTE)
+  paymentAmount  Int? // CLP fijado al momento de inscribirse (null = sesión sin precio)
+  mpOrderId      String?                 @map("mpPreferenceId") // última orden de Mercado Pago (API de Orders); la columna conserva su nombre original
+  mpPaymentId    String?
+  paidAt         DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([courseSessionId, status])
+}
+
+enum EnrollmentPaymentStatus {
+  PENDIENTE
+  PAGADO // pagado online o marcado manualmente (transferencia / OC)
+  RECHAZADO
+  REEMBOLSADO
 }
 
 enum MaintenanceExperience {
@@ -267,6 +282,7 @@ model Course {
   syllabus          Json // Guardará [{ title: string, topics: string[] }]
   faqs              Json // Guardará [{ question: string, answer: string }]
   pdfUrl            String? // Link externo al PDF del programa
+  price             Int? // Precio base por participante en CLP (monto final que paga el alumno). Null = sin pago online
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
@@ -328,4 +344,31 @@ model User {
 enum Role {
   ADMIN
   SELLER
+}
+
+// --- Agenda interna: actividades del equipo (además de las sesiones de cursos) ---
+model AgendaEvent {
+  id        String         @id @default(cuid())
+  title     String
+  category  AgendaCategory @default(REUNION)
+  date      DateTime // fecha-calendario (medianoche UTC), igual que CourseSession.startDate
+  endDate   DateTime? // para actividades de varios días
+  startTime String? // "HH:mm" opcional; sin hora = todo el día
+  endTime   String?
+  location  String?
+  notes     String?
+  done      Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([date])
+}
+
+enum AgendaCategory {
+  REUNION
+  VISITA_TERRENO
+  SERVICIO
+  TRAMITE
+  RECORDATORIO
+  OTRO
 }

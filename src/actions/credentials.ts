@@ -74,7 +74,7 @@ export async function issueServiceReportCredential(data: ServiceReportCredential
 
     // Generar PDF y enviar correo
     const logoBuffer = await getLogoBuffer();
-    const logoBase64 = logoBuffer ? `data:image/png;base64,${logoBuffer.toString('base64')}` : undefined;
+    const logoBase64 = logoBuffer ? `data:image/jpeg;base64,${logoBuffer.toString('base64')}` : undefined;
     const qrBase64 = await generateQR(credential.validationCode);
 
     const { renderToBuffer } = await import('@react-pdf/renderer');

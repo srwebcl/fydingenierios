@@ -4,6 +4,11 @@ import { prisma as db } from '@/lib/db';
 import { EnrollmentStatus, MaintenanceExperience, TechExperience } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { toDateOnly } from '@/lib/date';
+import { getEffectivePrice, getPaymentPageUrl, getSiteUrl, isMercadoPagoEnabled } from '@/lib/mercadopago';
+import { sendEnrollmentEmail, sendEnrollmentStaffNotification } from '@/lib/mail';
 
 const SEAT_OCCUPYING: EnrollmentStatus[] = ['INSCRITO', 'CONFIRMADO'];
 
@@ -55,11 +60,12 @@ export async function createEnrollment(courseSessionId: string, formData: FormDa
       purchaseOrder: optionalField(formData.get('purchaseOrder')),
     });
 
-    const { enrollment, courseSlug } = await db.$transaction(async (tx) => {
+    const { enrollment, courseSlug, session, course } = await db.$transaction(async (tx) => {
       const session = await tx.courseSession.findUnique({ where: { id: courseSessionId } });
       if (!session) {
         throw new Error('SESSION_NOT_FOUND');
       }
+      const course = await tx.course.findUnique({ where: { slug: session.courseSlug } });
       if (session.status === 'CERRADA' || session.status === 'FINALIZADA') {
         throw new Error('SESSION_CLOSED');
       }
@@ -75,17 +81,55 @@ export async function createEnrollment(courseSessionId: string, formData: FormDa
       }
 
       const enrollment = await tx.enrollment.create({
-        data: { ...data, courseSessionId, status },
+        // El valor queda fijado al inscribirse: si el precio cambia después, se respeta lo informado
+        data: { ...data, courseSessionId, status, paymentAmount: getEffectivePrice(session, course) },
       });
 
-      return { enrollment, courseSlug: session.courseSlug };
+      return { enrollment, courseSlug: session.courseSlug, session, course };
     });
+
+    const paymentUrl = enrollment.status === 'INSCRITO' && enrollment.paymentAmount && isMercadoPagoEnabled()
+      ? getPaymentPageUrl(enrollment.id)
+      : null;
+
+    const courseTitle = course?.title ?? courseSlug;
+    const dateText = format(toDateOnly(session.startDate), "dd 'de' MMMM yyyy", { locale: es });
+    const isWaitlist = enrollment.status === 'LISTA_ESPERA';
+    // `session` es el estado previo a la inscripción: si tomó cupo, hay uno más ocupado
+    const seatsTakenNow = isWaitlist ? session.seatsTaken : session.seatsTaken + 1;
+
+    // Los correos no deben impedir la inscripción si fallan
+    await Promise.all([
+      sendEnrollmentEmail({
+        email: enrollment.email,
+        fullName: enrollment.fullName,
+        courseTitle,
+        dateText,
+        isWaitlist,
+        amount: enrollment.paymentAmount,
+        paymentUrl,
+      }).catch((err) => console.error('Error enviando correo de inscripción:', err)),
+      sendEnrollmentStaffNotification({
+        fullName: enrollment.fullName,
+        rut: enrollment.rut,
+        email: enrollment.email,
+        phone: enrollment.phone,
+        company: enrollment.company,
+        position: enrollment.position,
+        courseTitle,
+        dateText,
+        isWaitlist,
+        amount: enrollment.paymentAmount,
+        seatsText: `${seatsTakenNow} de ${session.seatsTotal} ocupados`,
+        adminUrl: `${getSiteUrl()}/admin-panel/capacitaciones/sesiones/${courseSessionId}/inscritos`,
+      }).catch((err) => console.error('Error enviando aviso interno de inscripción:', err)),
+    ]);
 
     revalidatePath('/admin-panel/capacitaciones');
     revalidatePath(`/admin-panel/capacitaciones/sesiones/${courseSessionId}/inscritos`);
     revalidatePath(`/capacitaciones/${courseSlug}`);
 
-    return { success: true, status: enrollment.status };
+    return { success: true, status: enrollment.status, enrollmentId: enrollment.id, paymentUrl };
   } catch (error: any) {
     if (error instanceof z.ZodError) {
       return { success: false, error: error.issues[0].message };

@@ -197,7 +197,7 @@ export const CourseDiplomaPDF = ({ data }: { data: DiplomaData }) => {
             {data.logoBase64 ? (
               <Image src={data.logoBase64} style={styles.logo} />
             ) : (
-              <Text style={{ fontSize: 24, color: '#00A6A6', fontWeight: 'bold' }}>F&D INGENIEROS</Text>
+              <Text style={{ fontSize: 24, color: '#00A6A6', fontWeight: 'bold' }}>F&D INGENIERÍA</Text>
             )}
           </View>
           <View style={styles.headerColRight}>

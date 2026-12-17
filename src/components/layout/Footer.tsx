@@ -21,7 +21,7 @@ export default async function Footer() {
             <Link href="/" className="inline-block mb-6 bg-white p-2 rounded-lg">
               <Image 
                 src="/logo.jpeg" 
-                alt="F&D Ingenieros" 
+                alt="F&D Ingeniería" 
                 width={120} 
                 height={120} 
                 className="h-12 w-auto object-contain"

@@ -5,6 +5,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toDateOnly } from '@/lib/date';
 import { EnrollmentForm } from '@/components/capacitaciones/EnrollmentForm';
+import { formatCLP } from '@/lib/format';
+import { getEffectivePrice } from '@/lib/mercadopago';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +43,7 @@ export default async function InscripcionPage({ params }: { params: Promise<{ id
   }
 
   const isFull = session.seatsTaken >= session.seatsTotal;
+  const price = getEffectivePrice(session, course);
 
   return (
     <main className="container mx-auto px-4 py-16 max-w-3xl">
@@ -51,8 +54,13 @@ export default async function InscripcionPage({ params }: { params: Promise<{ id
           {format(toDateOnly(session.startDate), "dd 'de' MMMM yyyy", { locale: es })} · {session.modality.replace('_', ' ')}
           {session.location ? ` · ${session.location}` : ''}
         </p>
+        {price != null && (
+          <p className="mt-4 inline-block bg-brand-light text-brand-dark font-bold px-4 py-2 rounded">
+            Valor por participante: ${formatCLP(price)}
+          </p>
+        )}
         {isFull && (
-          <p className="mt-4 inline-block bg-yellow-100 text-yellow-800 text-sm font-bold px-4 py-2 rounded">
+          <p className="mt-4 block w-fit mx-auto bg-yellow-100 text-yellow-800 text-sm font-bold px-4 py-2 rounded">
             Los cupos de esta sesión están completos. Tu inscripción quedará en lista de espera.
           </p>
         )}

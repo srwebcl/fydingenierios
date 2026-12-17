@@ -3,7 +3,7 @@
 import { prisma } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
-export async function createQuotation(data: {
+type QuotationInput = {
   clientType: string;
   clientName: string;
   clientPhone: string;
@@ -18,7 +18,9 @@ export async function createQuotation(data: {
   subtotal: number;
   iva: number;
   total: number;
-}) {
+};
+
+export async function createQuotation(data: QuotationInput) {
   try {
     const lastQuote = await prisma.quotation.findFirst({
       orderBy: { createdAt: 'desc' }
@@ -46,6 +48,26 @@ export async function createQuotation(data: {
   } catch (error: any) {
     console.error('Error creating quotation:', error);
     return { success: false, error: error.message || 'Error al crear la cotización' };
+  }
+}
+
+/** Actualiza una cotización existente. Conserva su número y fecha de emisión. */
+export async function updateQuotation(id: string, data: QuotationInput) {
+  try {
+    const quotation = await prisma.quotation.update({
+      where: { id },
+      data: {
+        ...data,
+        clientCompany: data.clientCompany ?? null,
+      },
+    });
+
+    revalidatePath('/admin-panel/cotizaciones');
+    revalidatePath(`/admin-panel/cotizaciones/${id}`);
+    return { success: true, quotation };
+  } catch (error) {
+    console.error('Error updating quotation:', error);
+    return { success: false, error: error instanceof Error ? error.message : 'Error al actualizar la cotización' };
   }
 }
 

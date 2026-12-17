@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Enrollment, EnrollmentStatus } from '@prisma/client';
+import { Enrollment, EnrollmentStatus, EnrollmentPaymentStatus } from '@prisma/client';
 import { updateEnrollmentStatus, updateEnrollmentNotes, deleteEnrollment } from '@/actions/enrollments';
+import { updateEnrollmentPaymentStatus } from '@/actions/payments';
+import { formatCLP } from '@/lib/format';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Trash2, Link2, Check } from 'lucide-react';
 
 interface Props {
   initialEnrollments: Enrollment[];
@@ -25,6 +27,20 @@ const STATUS_STYLES: Record<EnrollmentStatus, string> = {
   LISTA_ESPERA: 'bg-yellow-100 text-yellow-800',
 };
 
+const PAYMENT_LABELS: Record<EnrollmentPaymentStatus, string> = {
+  PENDIENTE: 'Pendiente',
+  PAGADO: 'Pagado',
+  RECHAZADO: 'Rechazado',
+  REEMBOLSADO: 'Reembolsado',
+};
+
+const PAYMENT_STYLES: Record<EnrollmentPaymentStatus, string> = {
+  PENDIENTE: 'bg-yellow-100 text-yellow-800',
+  PAGADO: 'bg-brand-lime/20 text-brand-dark',
+  RECHAZADO: 'bg-red-100 text-red-600',
+  REEMBOLSADO: 'bg-gray-200 text-gray-700',
+};
+
 const EXPERIENCE_LABELS: Record<string, string> = {
   SIN_EXPERIENCIA: 'Sin experiencia',
   ANIOS_1_3: '1–3 años',
@@ -39,6 +55,25 @@ export default function EnrollmentsManager({ initialEnrollments }: Props) {
   const [enrollments, setEnrollments] = useState<Enrollment[]>(initialEnrollments);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
+  const [copiedPayId, setCopiedPayId] = useState<string | null>(null);
+
+  const handlePaymentChange = async (id: string, paymentStatus: EnrollmentPaymentStatus) => {
+    if (!confirm(`¿Marcar el pago como "${PAYMENT_LABELS[paymentStatus]}"? Úsalo para pagos por transferencia u orden de compra.`)) return;
+    const res = await updateEnrollmentPaymentStatus(id, paymentStatus);
+    if (res.success && res.enrollment) {
+      const updated = res.enrollment;
+      setEnrollments(current => current.map(e => (e.id === id ? updated : e)));
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleCopyPaymentLink = (id: string) => {
+    navigator.clipboard.writeText(`${window.location.origin}/capacitaciones/pago/${id}`).then(() => {
+      setCopiedPayId(id);
+      setTimeout(() => setCopiedPayId(null), 2000);
+    });
+  };
 
   const handleStatusChange = async (id: string, status: EnrollmentStatus) => {
     setEnrollments(enrollments.map(e => (e.id === id ? { ...e, status } : e)));
@@ -88,6 +123,7 @@ export default function EnrollmentsManager({ initialEnrollments }: Props) {
             <th className="px-4 py-3">Contacto</th>
             <th className="px-4 py-3">Fecha</th>
             <th className="px-4 py-3">Estado</th>
+            <th className="px-4 py-3">Pago</th>
             <th className="px-4 py-3 text-right">Acciones</th>
           </tr>
         </thead>
@@ -121,7 +157,27 @@ export default function EnrollmentsManager({ initialEnrollments }: Props) {
                       ))}
                     </select>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <select
+                      value={en.paymentStatus}
+                      onChange={(e) => handlePaymentChange(en.id, e.target.value as EnrollmentPaymentStatus)}
+                      className={`text-xs font-bold rounded px-2 py-1 border-0 ${PAYMENT_STYLES[en.paymentStatus]}`}
+                    >
+                      {Object.entries(PAYMENT_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                    <div className="text-xs text-brand-grey mt-1">
+                      {en.paymentAmount ? `$${formatCLP(en.paymentAmount)}` : 'Sin valor'}
+                      {en.mpPaymentId && <span title="ID de transacción Mercado Pago"> · MP #{en.mpPaymentId}</span>}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {en.paymentStatus !== 'PAGADO' && en.paymentAmount ? (
+                      <button onClick={() => handleCopyPaymentLink(en.id)} className="text-brand-teal hover:text-brand-dark p-1 mr-1" title="Copiar link de pago">
+                        {copiedPayId === en.id ? <Check size={16} /> : <Link2 size={16} />}
+                      </button>
+                    ) : null}
                     <button onClick={() => handleDelete(en.id)} className="text-red-500 hover:text-red-700 p-1" title="Eliminar">
                       <Trash2 size={16} />
                     </button>
@@ -129,7 +185,7 @@ export default function EnrollmentsManager({ initialEnrollments }: Props) {
                 </tr>
                 {isExpanded && (
                   <tr>
-                    <td colSpan={8} className="px-6 py-4 bg-brand-light/30">
+                    <td colSpan={9} className="px-6 py-4 bg-brand-light/30">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div>
                           <h4 className="font-bold text-brand-dark mb-1">Antecedentes</h4>

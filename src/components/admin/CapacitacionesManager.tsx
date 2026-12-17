@@ -6,6 +6,7 @@ import { createCourseSession, updateCourseSession, closeCourseSession, finishCou
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toDateOnly } from '@/lib/date';
+import { formatCLP } from '@/lib/format';
 import Link from 'next/link';
 import { Trash2, Copy, Users as UsersIcon, Check, Pencil, Share2, Mail, XCircle, CheckCircle2, X, Loader2 } from 'lucide-react';
 
@@ -147,17 +148,19 @@ export default function CapacitacionesManager({ initialCourses, initialSessions 
                   <th className="px-6 py-3">Título del Curso</th>
                   <th className="px-6 py-3">Categoría</th>
                   <th className="px-6 py-3">Horas</th>
+                  <th className="px-6 py-3">Valor</th>
                   <th className="px-6 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {courses.length === 0 ? (
-                  <tr><td colSpan={4} className="px-6 py-8 text-center text-brand-grey">No hay cursos registrados</td></tr>
+                  <tr><td colSpan={5} className="px-6 py-8 text-center text-brand-grey">No hay cursos registrados</td></tr>
                 ) : courses.map(course => (
                   <tr key={course.id} className="hover:bg-brand-light/10 transition">
                     <td className="px-6 py-4 font-bold text-brand-dark">{course.title}</td>
                     <td className="px-6 py-4">{course.category}</td>
                     <td className="px-6 py-4">{course.durationHours} hrs</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{course.price ? `$${formatCLP(course.price)}` : <span className="text-brand-grey">—</span>}</td>
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <Link href={`/admin-panel/capacitaciones/editar/${course.slug}`} className="text-xs font-bold text-brand-teal hover:underline mr-3">Editar</Link>
                       <button onClick={() => { openCreateModal(); setTab('SESIONES'); }} className="text-xs font-bold bg-brand-teal/10 text-brand-teal px-2 py-1 rounded mr-3">Agendar</button>
@@ -279,6 +282,12 @@ export default function CapacitacionesManager({ initialCourses, initialSessions 
               </div>
 
               <div>
+                <label className="block text-sm font-bold text-brand-dark mb-1">Valor por participante (Opcional, CLP)</label>
+                <input type="number" name="price" min="0" step="1" defaultValue={editingSession?.price ?? ''} placeholder="Vacío = usar el valor del curso" className="w-full border border-brand-grey/30 rounded px-3 py-2 text-sm" />
+                <p className="text-xs text-brand-grey mt-1">Solo si esta fecha tiene un valor distinto al del curso (ej. In-Company). Las inscripciones existentes mantienen su valor.</p>
+              </div>
+
+              <div>
                 <label className="block text-sm font-bold text-brand-dark mb-1">Ubicación (Opcional)</label>
                 <input type="text" name="location" defaultValue={editingSession?.location || ''} placeholder="Ej: Centro de Capacitación Rancagua" className="w-full border border-brand-grey/30 rounded px-3 py-2 text-sm" />
               </div>
@@ -298,6 +307,7 @@ export default function CapacitacionesManager({ initialCourses, initialSessions 
         <ShareSessionModal
           session={shareSession}
           courseTitle={courses.find(c => c.slug === shareSession.courseSlug)?.title || shareSession.courseSlug}
+          price={shareSession.price ?? courses.find(c => c.slug === shareSession.courseSlug)?.price ?? null}
           copiedId={copiedId}
           onCopy={handleCopyLink}
           onClose={() => setShareSession(null)}
@@ -307,9 +317,10 @@ export default function CapacitacionesManager({ initialCourses, initialSessions 
   );
 }
 
-function ShareSessionModal({ session, courseTitle, copiedId, onCopy, onClose }: {
+function ShareSessionModal({ session, courseTitle, price, copiedId, onCopy, onClose }: {
   session: CourseSession;
   courseTitle: string;
+  price: number | null;
   copiedId: string | null;
   onCopy: (sessionId: string) => void;
   onClose: () => void;
@@ -335,7 +346,10 @@ function ShareSessionModal({ session, courseTitle, copiedId, onCopy, onClose }: 
   }, [session.id]);
 
   const mailSubject = encodeURIComponent(`Ficha de inscripción: ${courseTitle}`);
-  const mailBody = encodeURIComponent(`Hola,\n\nTe compartimos el link para inscribirte en "${courseTitle}":\n${link}\n\nSaludos,\nF&D Ingeniería`);
+  const paymentText = price
+    ? `\n\nValor por participante: $${formatCLP(price)}. Al completar la ficha podrás pagar en línea con Mercado Pago (también te llegará el link de pago a tu correo). Si tu empresa paga con transferencia u orden de compra, coordinaremos contigo.`
+    : '';
+  const mailBody = encodeURIComponent(`Hola,\n\nTe compartimos el link para inscribirte en "${courseTitle}":\n${link}${paymentText}\n\nSaludos,\nF&D Ingeniería`);
 
   return (
     <div className="fixed inset-0 bg-brand-dark/50 flex items-center justify-center z-50 p-4">
@@ -345,6 +359,12 @@ function ShareSessionModal({ session, courseTitle, copiedId, onCopy, onClose }: 
         </button>
         <h3 className="text-lg font-bold font-heading text-brand-dark mb-1">Compartir inscripción</h3>
         <p className="text-xs text-brand-grey mb-4">{courseTitle}</p>
+
+        <div className={`text-xs rounded px-3 py-2 mb-4 ${price ? 'bg-[#009EE3]/10 text-brand-dark' : 'bg-yellow-50 text-yellow-800'}`}>
+          {price
+            ? <>Pago online activo: <strong>${formatCLP(price)}</strong>. Tras inscribirse, el alumno verá el botón de Mercado Pago y recibirá su link de pago por correo.</>
+            : <>Sin valor definido: no habrá pago online. Configura el valor en el curso o en esta sesión.</>}
+        </div>
 
         <div className="flex items-center gap-2 mb-4">
           <input readOnly value={link} className="flex-1 border border-brand-grey/30 rounded px-3 py-2 text-xs bg-brand-light/30 truncate" />

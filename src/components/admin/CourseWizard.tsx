@@ -61,6 +61,7 @@ export default function CourseWizard({ initialData, isEditing = false, options =
     category: initialData?.category || 'Confiabilidad',
     level: initialData?.level || 'Introductorio',
     durationHours: initialData?.durationHours || 16,
+    price: initialData?.price != null ? String(initialData.price) : '',
     includesDiploma: initialData?.includesDiploma ?? true,
     modality: initialData?.modality || 'Presencial / Online en vivo',
     pdfUrl: initialData?.pdfUrl || '',
@@ -253,6 +254,12 @@ export default function CourseWizard({ initialData, isEditing = false, options =
             <div>
               <label className="block text-sm font-bold text-brand-dark mb-1">Duración (Horas)</label>
               <input type="number" name="durationHours" value={formData.durationHours} onChange={handleChange} min="1" className="w-full border border-brand-grey/30 rounded px-3 py-2" />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-brand-dark mb-1">Valor por participante (CLP)</label>
+              <input type="number" name="price" value={formData.price} onChange={handleChange} min="0" step="1" placeholder="Ej: 350000" className="w-full border border-brand-grey/30 rounded px-3 py-2" />
+              <p className="text-xs text-brand-grey mt-1">Monto final que paga el alumno con Mercado Pago. Déjalo vacío si no habrá pago online. Cada sesión puede tener un valor distinto.</p>
             </div>
 
             <div>

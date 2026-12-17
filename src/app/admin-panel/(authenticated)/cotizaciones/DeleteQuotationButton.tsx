@@ -22,8 +22,9 @@ export function DeleteQuotationButton({ id }: { id: string }) {
     <button
       onClick={handleDelete}
       disabled={isPending}
-      className="p-2 text-brand-grey hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50"
+      className="p-2 text-brand-grey hover:text-red-600 hover:bg-red-50 hover:border-red-200 border border-brand-light rounded-md transition-colors disabled:opacity-50"
       title="Eliminar"
+      aria-label="Eliminar cotización"
     >
       <Trash2 size={18} />
     </button>

@@ -24,7 +24,7 @@ export default function Navbar() {
             <Link href="/" className="flex items-center gap-3 group">
               <Image 
                 src="/logo.jpeg" 
-                alt="Logo F&D" 
+                alt="F&D Ingeniería" 
                 width={240} 
                 height={80} 
                 className="h-[76px] w-auto object-contain group-hover:scale-105 transition-transform py-1"

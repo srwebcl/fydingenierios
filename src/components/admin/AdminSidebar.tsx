@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
-import { LayoutDashboard, Award, Users, Settings, LogOut, FileText } from 'lucide-react';
+import { LayoutDashboard, Award, Users, Settings, LogOut, FileText, CalendarDays } from 'lucide-react';
 
 export default function AdminSidebar({ role, permissions = [] }: { role?: string, permissions?: string[] }) {
   const pathname = usePathname();
@@ -14,6 +14,7 @@ export default function AdminSidebar({ role, permissions = [] }: { role?: string
 
   const menu = [
     { href: '/admin-panel', label: 'Dashboard', icon: LayoutDashboard, show: true },
+    { href: '/admin-panel/agenda', label: 'Agenda', icon: CalendarDays, show: true },
     { type: 'divider', label: 'Servicios', show: hasAccess('servicios') || hasAccess('informes') },
     { href: '/admin-panel/servicios', label: 'Servicios Web', icon: Settings, show: hasAccess('servicios') },
     { href: '/admin-panel/servicios/informes', label: 'Informes Técnicos', icon: FileText, show: hasAccess('informes') },
@@ -33,7 +34,7 @@ export default function AdminSidebar({ role, permissions = [] }: { role?: string
       <div className="hidden md:flex p-6 items-center justify-center border-b border-brand-light/10 bg-brand-white">
         <Image 
           src="/logo.jpeg" 
-          alt="F&D Ingenieros" 
+          alt="F&D Ingeniería" 
           width={120} 
           height={60} 
           className="h-10 w-auto object-contain"

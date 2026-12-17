@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/admin-panel/', '/api/'],
     },
-    sitemap: 'https://fydingenieria.cl/sitemap.xml',
+    sitemap: 'https://www.fydingenieria.cl/sitemap.xml',
   };
 }

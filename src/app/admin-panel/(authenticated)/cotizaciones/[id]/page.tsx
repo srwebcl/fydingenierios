@@ -1,6 +1,7 @@
 import React from 'react';
 import { prisma } from '@/lib/db';
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { PrintButton } from './PrintButton';
 
 export default async function PrintableQuotationPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,9 +24,12 @@ export default async function PrintableQuotationPage({ params }: { params: Promi
           <p className="text-sm text-brand-grey mt-1">Para: {quote.clientName} {quote.clientCompany ? `(${quote.clientCompany})` : ''}</p>
         </div>
         <div className="flex items-center gap-4">
-          <a href="/admin-panel/cotizaciones" className="text-brand-grey hover:text-brand-teal transition font-medium border border-gray-300 px-4 py-2 rounded-md bg-gray-50">
+          <Link href="/admin-panel/cotizaciones" className="text-brand-grey hover:text-brand-teal transition font-medium border border-gray-300 px-4 py-2 rounded-md bg-gray-50">
             &larr; Volver
-          </a>
+          </Link>
+          <Link href={`/admin-panel/cotizaciones/${id}/editar`} className="text-brand-teal hover:bg-brand-teal hover:text-white transition font-medium border border-brand-teal px-4 py-2 rounded-md">
+            Editar
+          </Link>
           <PrintButton id={id} />
         </div>
       </div>

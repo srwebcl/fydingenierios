@@ -31,6 +31,12 @@ export async function uploadCoursePdf(formData: FormData) {
   }
 }
 
+function parsePrice(value: unknown): number | null {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const n = Math.round(Number(String(value).replace(/[^\d]/g, '')));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 const createSessionSchema = z.object({
   courseSlug: z.string().min(1, 'Curso es requerido'),
   startDate: z.string().min(1, 'Fecha de inicio es requerida'),
@@ -38,6 +44,7 @@ const createSessionSchema = z.object({
   modality: z.nativeEnum(Modality),
   location: z.string().optional(),
   seatsTotal: z.coerce.number().min(1, 'Debe haber al menos 1 cupo'),
+  price: z.number().int().positive().nullable(),
 });
 
 export async function createCourseSession(formData: FormData) {
@@ -49,6 +56,7 @@ export async function createCourseSession(formData: FormData) {
       modality: formData.get('modality'),
       location: formData.get('location') || undefined,
       seatsTotal: formData.get('seatsTotal'),
+      price: parsePrice(formData.get('price')),
     });
 
     const session = await db.courseSession.create({
@@ -59,6 +67,7 @@ export async function createCourseSession(formData: FormData) {
         modality: data.modality,
         location: data.location,
         seatsTotal: data.seatsTotal,
+        price: data.price,
         seatsTaken: 0,
         status: 'ABIERTA',
       },
@@ -70,7 +79,7 @@ export async function createCourseSession(formData: FormData) {
     return { success: true, session };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { success: false, error: (error as any).errors[0].message };
+      return { success: false, error: error.issues[0].message };
     }
     return { success: false, error: 'Error al crear la sesión' };
   }
@@ -85,6 +94,7 @@ export async function updateCourseSession(id: string, formData: FormData) {
       modality: formData.get('modality'),
       location: formData.get('location') || undefined,
       seatsTotal: formData.get('seatsTotal'),
+      price: parsePrice(formData.get('price')),
     });
 
     const existing = await db.courseSession.findUnique({ where: { id } });
@@ -104,6 +114,7 @@ export async function updateCourseSession(id: string, formData: FormData) {
         modality: data.modality,
         location: data.location,
         seatsTotal: data.seatsTotal,
+        price: data.price,
       },
     });
 
@@ -116,7 +127,7 @@ export async function updateCourseSession(id: string, formData: FormData) {
     return { success: true, session };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { success: false, error: (error as any).errors[0].message };
+      return { success: false, error: error.issues[0].message };
     }
     return { success: false, error: 'Error al actualizar la sesión' };
   }
@@ -192,6 +203,7 @@ export async function createCourse(data: any) {
         syllabus: data.syllabus || [],
         faqs: data.faqs || [],
         pdfUrl: data.pdfUrl || null,
+        price: parsePrice(data.price),
       }
     });
     revalidatePath('/admin-panel/capacitaciones');
@@ -232,6 +244,7 @@ export async function updateCourse(id: string, data: any) {
         syllabus: data.syllabus || [],
         faqs: data.faqs || [],
         pdfUrl: data.pdfUrl || null,
+        price: parsePrice(data.price),
       }
     });
     revalidatePath('/admin-panel/capacitaciones');

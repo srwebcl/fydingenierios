@@ -3,32 +3,51 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Building2, User, Plus, Trash2, CheckCircle2 } from 'lucide-react';
-import { createQuotation } from '@/actions/cotizaciones';
+import { createQuotation, updateQuotation } from '@/actions/cotizaciones';
 import { formatCLP } from '@/lib/format';
 
 type ClientType = 'SERVICIO' | 'CAPACITACION';
 type Item = { detail: string; unit: string; quantity: number; unitPrice: number; total: number };
 export type CatalogItem = { id: string; title: string; shortDescription: string; type: 'SERVICIO' | 'CAPACITACION' };
 
-export function QuotationWizard({ catalogItems = [] }: { catalogItems?: CatalogItem[] }) {
+/** Datos de una cotización existente para editarla con el mismo asistente */
+export type QuotationInitialData = {
+  id: string;
+  clientType: ClientType;
+  clientName: string;
+  clientPhone: string;
+  clientCompany: string | null;
+  clientEmail: string;
+  serviceName: string;
+  requirements: string;
+  validityDays: number;
+  paymentTerms: string;
+  items: Item[];
+  discountPercent: number | null;
+};
+
+export function QuotationWizard({ catalogItems = [], initial }: { catalogItems?: CatalogItem[]; initial?: QuotationInitialData }) {
   const router = useRouter();
+  const isEditing = Boolean(initial);
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form State
-  const [clientType, setClientType] = useState<ClientType>('SERVICIO');
-  const [clientName, setClientName] = useState('');
-  const [clientPhone, setClientPhone] = useState('');
-  const [clientCompany, setClientCompany] = useState('');
-  const [clientEmail, setClientEmail] = useState('');
+  const [clientType, setClientType] = useState<ClientType>(initial?.clientType ?? 'SERVICIO');
+  const [clientName, setClientName] = useState(initial?.clientName ?? '');
+  const [clientPhone, setClientPhone] = useState(initial?.clientPhone ?? '');
+  const [clientCompany, setClientCompany] = useState(initial?.clientCompany ?? '');
+  const [clientEmail, setClientEmail] = useState(initial?.clientEmail ?? '');
 
-  const [serviceName, setServiceName] = useState('');
-  const [requirements, setRequirements] = useState('');
-  const [validityDays, setValidityDays] = useState<number>(30);
-  const [paymentTerms, setPaymentTerms] = useState('50% para aceptar oferta, 50% inicio del servicio');
+  const [serviceName, setServiceName] = useState(initial?.serviceName ?? '');
+  const [requirements, setRequirements] = useState(initial?.requirements ?? '');
+  const [validityDays, setValidityDays] = useState<number>(initial?.validityDays ?? 30);
+  const [paymentTerms, setPaymentTerms] = useState(initial?.paymentTerms ?? '50% para aceptar oferta, 50% inicio del servicio');
 
-  const [items, setItems] = useState<Item[]>([{ detail: '', unit: 'dias', quantity: 1, unitPrice: 0, total: 0 }]);
-  const [discountPercent, setDiscountPercent] = useState(0);
+  const [items, setItems] = useState<Item[]>(
+    initial?.items?.length ? initial.items : [{ detail: '', unit: 'dias', quantity: 1, unitPrice: 0, total: 0 }]
+  );
+  const [discountPercent, setDiscountPercent] = useState(initial?.discountPercent ?? 0);
 
   // Calculations
   const subtotal = items.reduce((acc, item) => acc + item.total, 0);
@@ -80,12 +99,12 @@ export function QuotationWizard({ catalogItems = [] }: { catalogItems?: CatalogI
       total
     };
 
-    const res = await createQuotation(data);
-    
+    const res = initial ? await updateQuotation(initial.id, data) : await createQuotation(data);
+
     if (res.success && res.quotation) {
       router.push(`/admin-panel/cotizaciones/${res.quotation.id}`);
     } else {
-      alert(res.error || 'Error al crear la cotización');
+      alert(res.error || (isEditing ? 'Error al guardar la cotización' : 'Error al crear la cotización'));
       setIsSubmitting(false);
     }
   };
@@ -321,7 +340,9 @@ export function QuotationWizard({ catalogItems = [] }: { catalogItems?: CatalogI
             disabled={isSubmitting || items.some(i => !i.detail)}
             className="flex items-center px-6 py-2 bg-brand-teal text-white rounded-lg font-bold hover:bg-brand-dark transition-colors disabled:opacity-50"
           >
-            {isSubmitting ? 'Generando...' : 'Generar Cotización PDF'}
+            {isSubmitting
+              ? (isEditing ? 'Guardando...' : 'Generando...')
+              : (isEditing ? 'Guardar Cambios' : 'Generar Cotización PDF')}
             {!isSubmitting && <CheckCircle2 size={20} className="ml-2" />}
           </button>
         )}

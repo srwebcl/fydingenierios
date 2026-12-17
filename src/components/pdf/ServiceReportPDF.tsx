@@ -155,7 +155,7 @@ export const ServiceReportPDF = ({ data }: { data: ServiceReportData }) => (
         {data.logoBase64 ? (
           <Image src={data.logoBase64} style={styles.logo} />
         ) : (
-          <Text style={{ fontSize: 24, color: '#00A6A6', fontWeight: 'bold' }}>F&D INGENIEROS</Text>
+          <Text style={{ fontSize: 24, color: '#00A6A6', fontWeight: 'bold' }}>F&D INGENIERÍA</Text>
         )}
         <View style={styles.headerTextContainer}>
           <Text style={styles.headerTitle}>CERTIFICADO OFICIAL</Text>
@@ -211,7 +211,7 @@ export const ServiceReportPDF = ({ data }: { data: ServiceReportData }) => (
         <View style={styles.footerTop}>
           <Image src={data.qrBase64} style={styles.qrCode} />
           <Text style={styles.validationText}>
-            Este documento certifica la emisión oficial del informe técnico descrito por parte de F&D Ingenieros. {'\n'}
+            Este documento certifica la emisión oficial del informe técnico descrito por parte de F&D Ingeniería. {'\n'}
             Para verificar su autenticidad y vigencia, escanee el código QR o ingrese el código de validación en: {'\n'}
             <Text style={{ fontWeight: 'bold', color: '#0B3B3F' }}>www.fydingenieria.cl/certificados</Text>
           </Text>

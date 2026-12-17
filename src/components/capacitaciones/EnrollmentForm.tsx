@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { CreditCard } from 'lucide-react';
 import { createEnrollment } from '@/actions/enrollments';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 
 export function EnrollmentForm({ courseSessionId }: Props) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'waitlist'>('idle');
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [showBilling, setShowBilling] = useState(false);
   const [honeypot, setHoneypot] = useState('');
@@ -28,6 +30,7 @@ export function EnrollmentForm({ courseSessionId }: Props) {
     const res = await createEnrollment(courseSessionId, formData);
 
     if (res.success) {
+      setPaymentUrl(res.paymentUrl ?? null);
       setStatus(res.status === 'LISTA_ESPERA' ? 'waitlist' : 'success');
     } else {
       setStatus('idle');
@@ -44,7 +47,21 @@ export function EnrollmentForm({ courseSessionId }: Props) {
         {status === 'success' ? (
           <>
             <h3 className="font-bold text-xl text-brand-dark mb-2">¡Inscripción recibida!</h3>
-            <p className="text-brand-grey">Hemos registrado tu cupo. Nuestro equipo se pondrá en contacto para confirmar los detalles y medios de pago.</p>
+            {paymentUrl ? (
+              <>
+                <p className="text-brand-grey mb-6">Hemos reservado tu cupo. Paga ahora en línea para confirmarlo; también te enviamos el link de pago a tu correo.</p>
+                <a
+                  href={paymentUrl}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#009EE3] text-white font-bold px-8 py-3.5 rounded-lg hover:bg-[#0080b8] transition-colors"
+                >
+                  <CreditCard size={20} className="shrink-0" />
+                  <span>Pagar con Mercado Pago</span>
+                </a>
+                <p className="text-xs text-brand-grey mt-4">¿Pagas con transferencia u orden de compra? Nuestro equipo te contactará para coordinarlo.</p>
+              </>
+            ) : (
+              <p className="text-brand-grey">Hemos registrado tu cupo. Nuestro equipo se pondrá en contacto para confirmar los detalles y medios de pago.</p>
+            )}
           </>
         ) : (
           <>

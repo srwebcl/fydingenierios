@@ -34,7 +34,7 @@ export default function Login() {
             <div className="bg-white p-3 rounded-xl shadow-sm inline-block">
               <Image 
                 src="/logo.jpeg" 
-                alt="F&D Ingenieros" 
+                alt="F&D Ingeniería" 
                 width={180} 
                 height={180} 
                 className="h-16 w-auto object-contain mx-auto"
